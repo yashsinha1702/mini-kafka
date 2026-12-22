@@ -1,20 +1,27 @@
 package minikafka
 
 import "errors"
-
+import ( "errors"
+			"os")
 // A Store is one file that messages are added to, one after another.
 // Nothing already in the file is ever changed. New messages only go at the
 // end.
 type Store struct {
 	// TODO (step 1): what does a Store need to remember?
 	// Hint: the open file, and how many bytes are in it so far.
+	 file *os.File
+	 size int64
 }
 
 // OpenStore opens the file at path. If the file is not there yet, it is
 // created. If it is there, new messages must go after the ones it already
 // holds.
 func OpenStore(path string) (*Store, error) {
-	return nil, errors.New("OpenStore is not written yet")
+	file,err=: os.OpenFile(path,os.O_RDWR|os.O_CREATE,0o644)
+	info=file.Stat()
+	bytes=info.Size()
+	return &Store(file:file,size:bytes)
+	
 }
 
 // Append adds one message to the end of the file. It returns the position
