@@ -1,0 +1,6 @@
+# Files made while trying things out by hand.
+/data/
+
+# Files Go makes when tests are built or profiled.
+*.test
+*.out
