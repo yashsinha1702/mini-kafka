@@ -1,6 +1,5 @@
 package minikafka
 
-import "errors"
 import ( "errors"
 			"os")
 // A Store is one file that messages are added to, one after another.
@@ -17,10 +16,17 @@ type Store struct {
 // created. If it is there, new messages must go after the ones it already
 // holds.
 func OpenStore(path string) (*Store, error) {
-	file,err=: os.OpenFile(path,os.O_RDWR|os.O_CREATE,0o644)
-	info=file.Stat()
-	bytes=info.Size()
-	return &Store(file:file,size:bytes)
+	file,err:= os.OpenFile(path,os.O_RDWR|os.O_CREATE|os.O_APPEND,0o644)
+	if err != nil {
+		return nil,err
+	}
+	info,err :=file.Stat()
+
+	if err != nil {
+		return nil,err
+	}
+	size :=info.Size()
+	return &Store{file:file,size:size},nil
 	
 }
 
