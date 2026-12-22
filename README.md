@@ -9,7 +9,7 @@ under it.
 
 ## The steps
 
-- [ ] **Step 1: Store.** Add a message to a file and read it back.
+- [x] **Step 1: Store.** Add a message to a file and read it back.
 - [ ] **Step 2: Index.** Find a message by its number without reading the
       whole file.
 - [ ] **Step 3: Segment.** A store and its index working as one piece that
@@ -71,3 +71,49 @@ Questions to think about while writing it:
 - What should `Read` do when the position is past the end of the file?
 - After the program stops and starts again, how does `Append` know where the
   end of the file is?
+
+## Step 2: Index
+
+Every message gets a number: 0 for the first, 1 for the second, and so on. A
+reader asks for "message 2", not for "the message at byte 19". So something
+has to remember where each message starts. That is the index.
+
+The index is a second file. It holds one entry per message, and the entry is
+just the position of that message in the store:
+
+```
+store file:    [ 5 ][ h e l l o ]   [ 6 ][ a b c d e f ]   [ 2 ][ h i ]
+position:      0                    9                      19
+
+index file:    [ 0 ]   [ 9 ]   [ 19 ]        every entry takes 8 bytes
+entry number:    0       1       2
+```
+
+The trick is that every entry takes the same space. So the entry for message
+n starts at byte n x 8 of the index file, and the index can jump straight to
+it:
+
+```
+"Where is message 2?"
+   -> entry 2 starts at byte 2 x 8 = 16 of the index file
+   -> the 8 bytes there say 19
+   -> read the store at position 19
+```
+
+The code goes in `index.go`. It is very close to the store, so `store.go` is
+the best place to look when the syntax is not clear.
+
+What is new compared to the store:
+
+| Need | Look at |
+|---|---|
+| Turn a position into 8 bytes and back | `binary.BigEndian.PutUint64` and `binary.BigEndian.Uint64` |
+| Change a number's type for those two | `uint64(position)` and `int64(...)` |
+| Make an error of your own | `errors.New("no message with that number")` |
+| Work out how many entries a file holds | the file's size divided by 8 |
+
+Questions to think about while writing it:
+
+- Why 8 bytes for an entry, when the length in the store needed only 4?
+- After a restart, how does `OpenIndex` know how many messages there are?
+- `Position` is asked for a number that was never added. How can it tell?
