@@ -2,6 +2,8 @@ package minikafka
 
 import ( "errors"
 			"os")
+
+import "encoding/binary"
 // A Store is one file that messages are added to, one after another.
 // Nothing already in the file is ever changed. New messages only go at the
 // end.
@@ -16,7 +18,7 @@ type Store struct {
 // created. If it is there, new messages must go after the ones it already
 // holds.
 func OpenStore(path string) (*Store, error) {
-	file,err:= os.OpenFile(path,os.O_RDWR|os.O_CREATE|os.O_APPEND,0o644)
+	file,err:= os.OpenFile(path,os.O_RDWR|os.O_CREATE,0o644)
 	if err != nil {
 		return nil,err
 	}
@@ -34,7 +36,23 @@ func OpenStore(path string) (*Store, error) {
 // where the message starts, which is the number of bytes that were in the
 // file before it. Read needs that position to find the message again.
 func (s *Store) Append(message []byte) (position int64, err error) {
-	return 0, errors.New("Append is not written yet")
+
+	position= s.size
+
+	record :=make([]byte,4+len(message))
+
+	binary.BigEndian.PutUint32(record,uint32(len(message)))
+
+	copy(record[4:],message)
+
+	_,err=s.file.WriteAt(record,position)
+
+	if err != nil{
+		return 0,err
+	}
+
+	s.size +=int64(len(record))
+	return position, nil
 }
 
 // Read returns the message that starts at position. The position must be one
